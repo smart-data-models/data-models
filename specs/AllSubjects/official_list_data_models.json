@@ -1,5 +1,5 @@
 {
-  "updatedDate": "2026-07-19T15:56:27.31739",
+  "updatedDate": "2026-12-07T16:55:55.06742",
   "officialList": [
     {
       "repoName": "dataModel.AAS",
@@ -1018,6 +1018,7 @@
         "Port",
         "PortAuthority",
         "PortCall",
+        "PortCallEvent",
         "Terminal",
         "TrackedManeuver",
         "Vessel"
