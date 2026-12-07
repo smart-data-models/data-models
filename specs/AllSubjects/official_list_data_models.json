@@ -1,5 +1,5 @@
 {
-  "updatedDate": "2026-12-07T16:55:55.06742",
+  "updatedDate": "2026-12-07T16:56:49.23680",
   "officialList": [
     {
       "repoName": "dataModel.AAS",
@@ -1225,6 +1225,7 @@
       "repoName": "dataModel.OpenStreetMap",
       "repoLink": "https://github.com/smart-data-models/dataModel.OpenStreetMap.git",
       "dataModels": [
+        "OSMAddressPoint",
         "OSMAdvertising",
         "OSMAerialway",
         "OSMAeroway",
