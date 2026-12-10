@@ -1211,6 +1211,26 @@ def payload_array(type: str, numItems: int, options) -> dict:
         return pendingToImplement
 
 
+def entity_type_from_schema(type_schema: dict):
+    """Returns the entity type name declared by the schema of the `type` property, or None if it has none.
+
+    `type` is usually a single-value enum. With NGSI-LD multi-typing (ETSI GS CIM 009, clause 4.16) it can be a
+    oneOf/anyOf of that enum and an array of types, so the enum is in one of its branches.
+
+    >>> entity_type_from_schema({"type": "string", "enum": ["DeviceModel"]})
+    'DeviceModel'
+    >>> entity_type_from_schema({"oneOf": [{"type": "string", "enum": ["DeviceModel"]}, {"type": "array"}]})
+    'DeviceModel'
+    """
+    if "enum" in type_schema:
+        return type_schema["enum"][0]
+    for keyword in ("oneOf", "anyOf"):
+        for branch in type_schema.get(keyword, []):
+            if isinstance(branch, dict) and "enum" in branch:
+                return branch["enum"][0]
+    return None
+
+
 def parse_property(fullPayload, dataModel, level):
     # echo("payload", fullPayload)
     prop = [p for p in fullPayload.keys()][0]
@@ -1241,10 +1261,8 @@ def parse_property(fullPayload, dataModel, level):
             del fullPayload[prop]["required"]
         return parse_property({propertyName: fullPayload[prop]["patternProperties"][keyPatterned]}, dataModel, level+1)
     elif prop == "type" and level == 0:
-        if "enum" in fullPayload[prop]:
-            return fullPayload[prop]["enum"][0]
-        else:
-            return missingEntity
+        entityType = entity_type_from_schema(fullPayload[prop])
+        return missingEntity if entityType is None else entityType
     elif prop == "location":
         return payload_geoproperty("Point")
     elif metadata[1] == "Relationship":
@@ -1380,12 +1398,10 @@ def parse_property2ngsild_example(fullPayload: dict, dataModel: str, level: int 
 
     elif prop == "type" and level == 0:
         # first level `type` is a system-defined property, displayed in key-value format by default
-        # `enum` is a key inside `type`, store the name of the data model
-        # it is an error if `enum` is not found
-        if "enum" in fullPayload[prop]:
-            return fullPayload[prop]["enum"][0]
-        else:
-            return missingEntity
+        # `enum` is a key inside `type` (or inside one of its oneOf/anyOf branches with multi-typing),
+        # store the name of the data model; it is an error if `enum` is not found
+        entityType = entity_type_from_schema(fullPayload[prop])
+        return missingEntity if entityType is None else entityType
 
     elif prop == "location" or metadata[1] == "GeoProperty":
         # `location` or `GeoProperty`-like is displayed as `Point` by default
