@@ -56,7 +56,8 @@ def validate_description(description):
 
     parts = [part for part in description.split(". ")]
 
-    valid_ngsi_types = ["Property", "GeoProperty", "Relationship", "LanguageProperty", "ListProperty"]
+    valid_ngsi_types = ["Property", "GeoProperty", "Relationship", "LanguageProperty", "ListProperty",
+                        "JsonProperty"]
     ngsi_type_found = None
     for part in parts:
         if part in valid_ngsi_types:
@@ -68,7 +69,7 @@ def validate_description(description):
             for ngsi_type in valid_ngsi_types:
                 if ngsi_type in part and part != ngsi_type:
                     return False, f"NGSI type '{part}' contains extra characters."
-        return False, "*** NGSI type is not described. Must be one of: Property, GeoProperty, Relationship, LanguageProperty, ListProperty"
+        return False, "*** NGSI type is not described. Must be one of: Property, GeoProperty, Relationship, LanguageProperty, ListProperty, JsonProperty"
 
     if ngsi_type_found.strip() != ngsi_type_found:
         return False, f"*** NGSI type '{ngsi_type_found}' contains extra spaces."

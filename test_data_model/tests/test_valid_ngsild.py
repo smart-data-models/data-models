@@ -78,7 +78,8 @@ def test_valid_ngsild(repo_path, options):
     output = []
 
     # List of valid attribute types
-    valid_attribute_types = ["Property", "GeoProperty", "Relationship", "LanguageProperty", "ListProperty"]
+    valid_attribute_types = ["Property", "GeoProperty", "Relationship", "LanguageProperty", "ListProperty",
+                             "JsonProperty"]
 
     try:
         # Load the example-normalized.jsonld file
@@ -138,6 +139,16 @@ def test_valid_ngsild(repo_path, options):
                         if "value" in value or "object" in value:
                             success = False
                             output.append(f"*** LanguageProperty '{key}' should not contain 'value' or 'object' fields")
+
+                    # Handle JsonProperty type (ETSI GS CIM 009 V1.8.1, clause 4.5.24): raw JSON in "json"
+                    elif attribute_type == "JsonProperty":
+                        if "json" not in value:
+                            success = False
+                            output.append(f"*** JsonProperty '{key}' is missing the 'json' field")
+
+                        if "value" in value or "object" in value:
+                            success = False
+                            output.append(f"*** JsonProperty '{key}' should not contain 'value' or 'object' fields")
 
                     else:
                         # Handle other attribute types
