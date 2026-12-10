@@ -1,5 +1,5 @@
 {
-  "updatedDate": "2026-12-07T16:56:49.23680",
+  "updatedDate": "2026-12-10T01:21:52.07703",
   "officialList": [
     {
       "repoName": "dataModel.AAS",
@@ -1297,7 +1297,9 @@
       "dataModels": [
         "FlowerBed",
         "Garden",
-        "GreenspaceRecord"
+        "GreenspaceRecord",
+        "TreeRiskAssessment",
+        "UrbanTree"
       ],
       "domains": [
         "SmartCities"
