@@ -14,7 +14,7 @@
 #  limitations under the License.                                               #
 #  Author: Alberto Abella                                                       #
 #################################################################################
-# version 23/09/25 - 2
+# version 13/12/26 - 1
 import json
 import os
 import jsonref
@@ -82,6 +82,30 @@ def extract_attributes_from_schema(schema, parent_path="", base_uri=""):
     return filtered_attributes
 
 
+def extract_json_property_paths(schema, parent_path=""):
+    """
+    Return the paths of the attributes declared as JsonProperty ("JsonProperty. ..." description).
+    Their content is raw JSON (ETSI GS CIM 009 V1.8.1, clause 4.5.24), never described by the schema,
+    so the attributes found inside them in a payload must not be checked.
+    """
+    paths = set()
+    schema_dict = dict(schema) if hasattr(schema, '__getitem__') else schema
+    if not isinstance(schema_dict, dict):
+        return paths
+    if "properties" in schema_dict:
+        for key, value in schema_dict["properties"].items():
+            full_path = f"{parent_path}.{key}" if parent_path else key
+            if hasattr(value, '__getitem__') and str(dict(value).get("description", "")).startswith("JsonProperty"):
+                paths.add(full_path)
+            elif isinstance(value, dict) or hasattr(value, '__getitem__'):
+                paths.update(extract_json_property_paths(value, full_path))
+    for combiner in ["allOf", "anyOf", "oneOf"]:
+        if combiner in schema_dict:
+            for item in schema_dict[combiner]:
+                paths.update(extract_json_property_paths(item, parent_path))
+    return paths
+
+
 def test_duplicated_attributes(repo_to_test, options):
     """
     Test that all attributes in the JSON payload are defined in the schema.
@@ -120,6 +144,11 @@ def test_duplicated_attributes(repo_to_test, options):
     # Extract attributes from the payload and schema
     payload_attributes = extract_attributes_from_payload(payload)
     schema_attributes = extract_attributes_from_schema(schema, base_uri=base_uri)
+
+    # The content of a JsonProperty is raw JSON not described by the schema: skip what is inside
+    json_property_paths = extract_json_property_paths(schema)
+    payload_attributes = {attribute for attribute in payload_attributes
+                          if not any(attribute.startswith(path + ".") for path in json_property_paths)}
 
     # Debug information if needed
     output.append(f"Schema attributes: {sorted(schema_attributes)}")
