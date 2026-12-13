@@ -20,6 +20,8 @@
   "dataModel.DistributedLedgerTech": "https://raw.githubusercontent.com/smart-data-models/dataModel.DistributedLedgerTech/master/context.jsonld",
   "dataModel.Energy": "https://raw.githubusercontent.com/smart-data-models/dataModel.Energy/master/context.jsonld",
   "dataModel.EnergyCIM": "https://raw.githubusercontent.com/smart-data-models/dataModel.EnergyCIM/master/context.jsonld",
+  "dataModel.EnergyCommunity": "https://raw.githubusercontent.com/smart-data-models/dataModel.EnergyCommunity/master/context.jsonld",
+  "dataModel.EnergyStorage": "https://raw.githubusercontent.com/smart-data-models/dataModel.EnergyStorage/master/context.jsonld",
   "dataModel.Environment": "https://raw.githubusercontent.com/smart-data-models/dataModel.Environment/master/context.jsonld",
   "dataModel.ERA": "https://raw.githubusercontent.com/smart-data-models/dataModel.ERA/master/context.jsonld",
   "dataModel.Forestry": "https://raw.githubusercontent.com/smart-data-models/dataModel.Forestry/master/context.jsonld",
