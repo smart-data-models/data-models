@@ -84,3 +84,6 @@
 - update_broker sends the right member ("object", "languageMap", "valueList", "json" or "value") for the attribute's NGSI type
 - identify_or_draft_datamodel detects NGSI-LD normalized payloads that only use these types, and drafts LanguageProperty/JsonProperty for {"languageMap": ...}/{"json": ...} values
 - New helpers ngsild_attribute_from_keyvalue(ngsi_type, value) and keyvalue_from_ngsild_attribute(attribute), exported from pysmartdatamodels.utils
+
+# version 0.8.3.1
+- Data refresh only, no code changes: model-assets/smartdatamodels.json.gz regenerated after the attribute records of dataModel.PredictiveMaintenance (8 data models) and dataModel.DCAT-AP (Dataset, DataService) were republished, so the bundled attribute database now reports their NGSI types ListProperty and LanguageProperty (235 records updated). Official list and metadata unchanged (1,122 official data models)
