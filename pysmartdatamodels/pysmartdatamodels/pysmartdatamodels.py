@@ -26,7 +26,7 @@ index = path.rfind(os.sep)
 left_part = path[:index]
 # lookup install path for - model-assets
 
-from pysmartdatamodels.utils.common_utils import extract_subject_from_raw_url, extract_datamodel_from_raw_url, open_jsonref, parse_property2ngsild_example, normalized2keyvalues_v2, create_context, generate_random_string, is_metadata_properly_reported, is_metadata_existed, schema_output_sum, message_after_check_schema, open_yaml, is_url_existed,  parse_payload_v2, parse_yamlDict
+from pysmartdatamodels.utils.common_utils import extract_subject_from_raw_url, extract_datamodel_from_raw_url, open_jsonref, parse_property2ngsild_example, normalized2keyvalues_v2, ngsild_attribute_from_keyvalue, parse_schema_description, specialPropertyMembers, create_context, generate_random_string, is_metadata_properly_reported, is_metadata_existed, schema_output_sum, message_after_check_schema, open_yaml, is_url_existed,  parse_payload_v2, parse_yamlDict
 
 official_list_file_name = left_part + "/model-assets/official_list_data_models.json"
 ddbb_attributes_file = left_part + "/model-assets/smartdatamodels.json.gz"
@@ -97,7 +97,7 @@ def load_all_attributes():
         - dataModel: the data model this attribute is present
         - repoName: the subject this data model belongs to
         - description: the description of the attribute
-        - typeNGSI: Whether it is a Property, GeoProperty, or Relationship
+        - typeNGSI: Whether it is a Property, GeoProperty, Relationship, LanguageProperty, ListProperty or JsonProperty
         - modelTags: inherited from the data model tags
         - license: link to the license for the data model
         - schemaVersion: version of the data model
@@ -402,7 +402,7 @@ def attributes_datamodel(subject, datamodel):
 
 # 11
 def ngsi_datatype_attribute(subject, datamodel, attribute):
-    """List the NGSI data type of an attribute (Property, Relationship or GeoProperty) belonging to a subject and data model.
+    """List the NGSI data type of an attribute (Property, Relationship, GeoProperty, LanguageProperty, ListProperty or JsonProperty) belonging to a subject and data model.
     Parameters:
         subject: name of the subject
         datamodel: name of the data model
@@ -889,9 +889,20 @@ def ngsi_ld_example_generator(schema_url: str):
     else:
         fullDict = payload["properties"].copy()
 
+    # Schemas may combine "allOf" (shared definitions) with their own top-level "properties"
+    if any(k in payload for k in ("allOf", "anyOf", "oneOf")) and isinstance(payload.get("properties"), dict):
+        fullDict = {**fullDict, **payload["properties"]}
+
     for prop in fullDict:
 
         parsedProperty = parse_property2ngsild_example({prop: fullDict[prop]}, dataModel, 0)
+
+        # LanguageProperty, ListProperty and JsonProperty (NGSI-LD v1.8) are not wrapped in "value"
+        # but in "languageMap", "valueList" and "json"
+        if prop not in ["id", "type"] and isinstance(fullDict[prop], dict) and "description" in fullDict[prop]:
+            ngsi_type = parse_schema_description(fullDict[prop]["description"])[0].get("type")
+            if ngsi_type in specialPropertyMembers and isinstance(parsedProperty, dict) and "value" in parsedProperty:
+                parsedProperty = ngsild_attribute_from_keyvalue(ngsi_type, parsedProperty["value"])
 
         # id and type should be key-value format in ngsild format
         if prop in ["id"]:
@@ -1117,14 +1128,11 @@ def update_broker(datamodel, subject, attribute, value, entityId=None, serverUrl
                             length=4)
                         if serverUrl is not None:
                             ngsi_type = ngsi_datatype_attribute(subject, datamodel, attribute)
-                            if ngsi_type == "Relationship":
-                                payload = {"id": id_random, "type": datamodel,
-                                           attribute: {"type": ngsi_type, "object": value},
-                                           "@context": create_context(subject)}
-                            else:
-                                payload = {"id": id_random, "type": datamodel,
-                                           attribute: {"type": ngsi_type, "value": value},
-                                           "@context": create_context(subject)}
+                            # "object" for Relationship, "languageMap"/"valueList"/"json" for
+                            # LanguageProperty/ListProperty/JsonProperty, "value" otherwise
+                            payload = {"id": id_random, "type": datamodel,
+                                       attribute: ngsild_attribute_from_keyvalue(ngsi_type, value),
+                                       "@context": create_context(subject)}
                             return insert_in_broker(serverUrl, payload)
                         else:  # no entity id and no broker, just returned the payload to be inserted
                             return [True, {"id": id_random, "type": datamodel, attribute: value,
@@ -1795,6 +1803,11 @@ def _infer_ngsi_type(key, value):
     label the TODO placeholder, not a validated classification."""
     if _looks_like_geojson(value):
         return "GeoProperty"
+    # NGSI-LD v1.8 simplified forms of LanguageProperty and JsonProperty
+    if isinstance(value, dict) and list(value.keys()) == ["languageMap"]:
+        return "LanguageProperty"
+    if isinstance(value, dict) and list(value.keys()) == ["json"]:
+        return "JsonProperty"
     if len(key) > 3 and key.startswith("ref") and key[3].isupper():
         return "Relationship"
     return "Property"
@@ -1972,11 +1985,15 @@ def generate_draft_schema(payload, datamodel=None, subject=None):
 def _looks_like_normalized_envelope(value):
     """True for a value shaped like an NGSI-v2 or NGSI-LD normalized
     attribute envelope: {"type": <tag>, "value": ...} or
-    {"type": <tag>, "object": ...} (the Relationship form). Checking for
+    {"type": <tag>, "object": ...} (the Relationship form), or the NGSI-LD
+    v1.8 forms {"type": "LanguageProperty", "languageMap": ...},
+    {"type": "ListProperty", "valueList": ...} and
+    {"type": "JsonProperty", "json": ...}. Checking for
     "type" alongside "value"/"object" (rather than just "value" alone)
     keeps this from false-positiving on an ordinary nested JSON object
     that happens to have its own unrelated "value" key."""
-    return isinstance(value, dict) and isinstance(value.get("type"), str) and ("value" in value or "object" in value)
+    return isinstance(value, dict) and isinstance(value.get("type"), str) and \
+        any(member in value for member in ("value", "object", "languageMap", "valueList", "json"))
 
 
 def _is_normalized_payload(payload):

@@ -2,7 +2,7 @@
 
 Smart Data Models 
 ==================
-Version 0.8.2.0
+Version 0.8.3.0
 
 The [Smart Data Models](https://smartdatamodels.org) is a program lead by [4 organizations](https://smartdatamodels.org/index.php/faqs/) with the collaboration of [more than 130](https://smartdatamodels.org/index.php/statistics/) and open to collaboration. It provides multisector agile standardized free and open-licensed data models based either on actual use cases or on adopted open standards.
 The data models describe the entities and their attributes to be used in digital twins deployments, data spaces and other smart applications. The data models are grouped in subjects. Each subject is available at a unique repository at [https://github.com/smart-data-models/](https://github.com/smart-data-models/). Contributions to existing data models can be done there. New ones are drafted in the [incubated repository](https://github.com/smart-data-models/incubated/) once [filled this form](https://smartdatamodels.org/index.php/new-incubated-data-models/) for getting the permissions. [This manual](https://bit.ly/contribution_manual) helps you with the creation. Credit is provided to the [contributors](https://smartdatamodels.org/index.php/contributors/).
@@ -130,7 +130,7 @@ print(sdm.units_attribute(subject, dataModel, attribute))
 print("10 : ")
 print(sdm.attributes_datamodel(subject, dataModel))
 
-# List the NGSI type (Property, Relationship or Geoproperty) of the attribute
+# List the NGSI type (Property, Relationship, GeoProperty, LanguageProperty, ListProperty or JsonProperty) of the attribute
 print("11 : ")
 print(sdm.ngsi_datatype_attribute(subject, dataModel, attribute))
 
@@ -215,6 +215,13 @@ print(sdm.validate_payload("WeatherObserved", "dataModel.Weather", {"id": "x", "
 print("27:")
 print(sdm.identify_or_draft_datamodel({"id": "x", "type": "WeatherObserved", "temperature": 21.5}))
 
+# Convert an attribute between key-values and normalized NGSI-LD (LanguageProperty, ListProperty, JsonProperty, ...)
+print("28:")
+from pysmartdatamodels.utils import ngsild_attribute_from_keyvalue, keyvalue_from_ngsild_attribute
+print(ngsild_attribute_from_keyvalue("LanguageProperty", {"languageMap": {"en": "yes", "fr": "oui"}}))
+print(ngsild_attribute_from_keyvalue("ListProperty", ["First", "Second", "Third"]))
+print(keyvalue_from_ngsild_attribute({"type": "JsonProperty", "json": {"id": "85a6cc52", "value": "Overstay 60 minutes"}}))
+
 ```
 
 ## Functions available include:
@@ -241,7 +248,7 @@ print(sdm.identify_or_draft_datamodel({"id": "x", "type": "WeatherObserved", "te
         - dataModel: the data model this attribute is present
         - repoName: the subject this data model belongs to
         - description: the description of the attribute
-        - typeNGSI: Whether it is a Property, GeoProperty, or Relationship
+        - typeNGSI: Whether it is a Property, GeoProperty, Relationship, LanguageProperty, ListProperty or JsonProperty
         - modelTags: inherited from the data model tags
         - license: link to the license for the data model
         - schemaVersion: version of the data model
@@ -354,7 +361,7 @@ print(sdm.identify_or_draft_datamodel({"id": "x", "type": "WeatherObserved", "te
           if any of the input parameters is not found
             False
 
-11- List the NGSI type (Property, Relationship or GeoProperty) of the attribute. Function ngsi_datatype_attribute(subject, datamodel, attribute)
+11- List the NGSI type (Property, Relationship, GeoProperty, LanguageProperty, ListProperty or JsonProperty) of the attribute. Function ngsi_datatype_attribute(subject, datamodel, attribute)
 
         List the NGSI data type of an attribute (Property, Relationship or Geoproperty) belonging to a subject and data model.
         Parameters:
@@ -648,6 +655,31 @@ print(sdm.identify_or_draft_datamodel({"id": "x", "type": "WeatherObserved", "te
        not a confidence that the payload is complete or correct for it. It's a
        noisy signal meant to help a human judge a plausible candidate, not an
        identification on its own; that's why it's opt-in rather than always on.
+
+28- Convert one attribute between its key-values (simplified) and its normalized NGSI-LD representation. Functions ngsild_attribute_from_keyvalue(ngsi_type, value) and keyvalue_from_ngsild_attribute(attribute), in pysmartdatamodels.utils
+
+       Follows ETSI GS CIM 009 V1.8.1 (NGSI-LD API 1.8). Besides Property ("value"),
+       Relationship ("object") and GeoProperty ("value"), Smart Data Models accept three
+       attribute types whose normalized form uses a specific member instead of "value":
+
+       | NGSI type        | normalized NGSI-LD                                  | key-values (simplified)     | NGSIv2 normalized |
+       |------------------|-----------------------------------------------------|-----------------------------|-------------------|
+       | LanguageProperty | {"type": "LanguageProperty", "languageMap": {...}}  | {"languageMap": {...}}      | StructuredValue   |
+       | ListProperty     | {"type": "ListProperty", "valueList": [...]}        | [...]                       | StructuredValue   |
+       | JsonProperty     | {"type": "JsonProperty", "json": {...}}             | {"json": {...}}             | StructuredValue   |
+
+       The NGSI type of an attribute comes from the first part of its description in schema.json,
+       e.g. "description": "JsonProperty. Raw JSON of the ticket as issued by the parking system".
+
+       Parameters:
+           ngsi_type: Property, Relationship, GeoProperty, LanguageProperty, ListProperty or JsonProperty
+           value: the key-values value of the attribute
+           attribute: a normalized NGSI-LD attribute
+
+       Returns:
+           ngsild_attribute_from_keyvalue: the normalized attribute (dict)
+           keyvalue_from_ngsild_attribute: the key-values value, or None if the attribute is not a
+           LanguageProperty, ListProperty or JsonProperty
 
 ## Pending features (glad to receive contributions to them)
 

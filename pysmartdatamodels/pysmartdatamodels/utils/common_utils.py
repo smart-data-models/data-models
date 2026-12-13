@@ -39,7 +39,82 @@ missingEntity = "Missing entity name"
 
 newline = "\n  "
 newsubline = "\n   "
-propertyTypes = ["Property", "Relationship", "GeoProperty"]
+# NGSI-LD attribute types accepted in schema descriptions (ETSI GS CIM 009 V1.8.1)
+propertyTypes = ["Property", "Relationship", "GeoProperty", "LanguageProperty", "ListProperty", "JsonProperty"]
+# Attribute types whose normalized representation does not use "value"/"object"
+# but a specific member (clauses 4.5.18, 4.5.21 and 4.5.24 of ETSI GS CIM 009 V1.8.1)
+specialPropertyMembers = {"LanguageProperty": "languageMap", "ListProperty": "valueList", "JsonProperty": "json"}
+
+
+def ngsild_attribute_from_keyvalue(ngsi_type: str, value):
+    """
+    Wraps a key-values (simplified) attribute value into its NGSI-LD normalized representation,
+    following ETSI GS CIM 009 V1.8.1 (clauses 4.5.4, 4.5.18, 4.5.21 and 4.5.24).
+
+    Parameters:
+    - ngsi_type (str): NGSI-LD attribute type (Property, Relationship, GeoProperty, LanguageProperty,
+      ListProperty or JsonProperty). Any other value is treated as Property.
+    - value: The key-values (simplified) value of the attribute.
+
+    Returns:
+    - dict: The normalized attribute.
+
+    Example:
+    >>> ngsild_attribute_from_keyvalue("LanguageProperty", {"languageMap": {"en": "yes", "fr": "oui"}})
+    {'type': 'LanguageProperty', 'languageMap': {'en': 'yes', 'fr': 'oui'}}
+    >>> ngsild_attribute_from_keyvalue("ListProperty", ["First", "Second"])
+    {'type': 'ListProperty', 'valueList': ['First', 'Second']}
+    >>> ngsild_attribute_from_keyvalue("JsonProperty", {"json": {"id": "85a6", "value": "Overstay"}})
+    {'type': 'JsonProperty', 'json': {'id': '85a6', 'value': 'Overstay'}}
+    """
+    if ngsi_type == "LanguageProperty":
+        # simplified form is {"languageMap": {...}}; a bare language map is accepted too
+        if isinstance(value, dict) and isinstance(value.get("languageMap"), dict):
+            language_map = value["languageMap"]
+        elif isinstance(value, dict):
+            language_map = value
+        else:
+            language_map = {"en": value}
+        return {"type": "LanguageProperty", "languageMap": language_map}
+    if ngsi_type == "JsonProperty":
+        # simplified form is {"json": <raw JSON>}; a bare JSON object or array is accepted too
+        if isinstance(value, dict) and list(value.keys()) == ["json"]:
+            value = value["json"]
+        return {"type": "JsonProperty", "json": value}
+    if ngsi_type == "ListProperty":
+        # simplified form is the ordered array itself
+        return {"type": "ListProperty", "valueList": value if isinstance(value, list) else [value]}
+    if ngsi_type == "Relationship":
+        return {"type": "Relationship", "object": value}
+    if ngsi_type == "GeoProperty":
+        return {"type": "GeoProperty", "value": value}
+    return {"type": "Property", "value": value}
+
+
+def keyvalue_from_ngsild_attribute(attribute: dict):
+    """
+    Returns the key-values (simplified) value of a normalized NGSI-LD LanguageProperty, ListProperty or
+    JsonProperty, following ETSI GS CIM 009 V1.8.1 clause 4.5.4, or None when the attribute is not one of
+    these three types.
+
+    Example:
+    >>> keyvalue_from_ngsild_attribute({"type": "LanguageProperty", "languageMap": {"en": "yes"}})
+    {'languageMap': {'en': 'yes'}}
+    >>> keyvalue_from_ngsild_attribute({"type": "ListProperty", "valueList": [1, 2]})
+    [1, 2]
+    >>> keyvalue_from_ngsild_attribute({"type": "JsonProperty", "json": {"a": 1}})
+    {'json': {'a': 1}}
+    """
+    if not isinstance(attribute, dict):
+        return None
+    attribute_type = attribute.get("type")
+    if attribute_type == "LanguageProperty" and "languageMap" in attribute:
+        return {"languageMap": attribute["languageMap"]}
+    if attribute_type == "JsonProperty" and "json" in attribute:
+        return {"json": attribute["json"]}
+    if attribute_type == "ListProperty" and "valueList" in attribute:
+        return attribute["valueList"]
+    return None
 
 # property check
 incompleteDescription = "Incomplete description"
@@ -345,10 +420,16 @@ def normalized2keyvalues_v2(normalizedPayload: dict, level: int = 0) -> dict:
         # If the body is a dictionary, then process it in detail
         elif isinstance(body, dict):
 
+            # LanguageProperty, ListProperty and JsonProperty (NGSI-LD v1.8) have their own
+            # simplified representation: {"languageMap": {...}}, the plain array, {"json": ...}
+            special = keyvalue_from_ngsild_attribute(body)
+            if special is not None:
+                output[element] = special
+
             # Get the sub-structure of `@value` if it exists
             # This refers to the case of DateTime in NGSI-LD
             # Example: {"type": "Property", "value": {"@type": "DateTime", "@value": "xxx"}}
-            if "@value" in body:
+            elif "@value" in body:
                 output[element] = body["@value"]
 
             elif "value" in body:
@@ -434,6 +515,16 @@ def keyvalues2normalized_ngsild(keyvaluesPayload: dict, yamlDict: dict, detailed
         # id, type, @context, are in key-value format by default
         if level == 0 and element in ["id", "type", "@context"]: continue
         item = {}
+
+        try:
+            ngsi_type = yamlDict[element]['x-ngsi']['type']
+        except (KeyError, TypeError, IndexError):
+            ngsi_type = None
+
+        if ngsi_type in specialPropertyMembers:
+            # LanguageProperty -> languageMap, ListProperty -> valueList, JsonProperty -> json
+            output[element] = ngsild_attribute_from_keyvalue(ngsi_type, keyvaluesDict[element])
+            continue
 
         if isinstance(keyvaluesDict[element], list):
             # it is an array
@@ -560,6 +651,13 @@ def keyvalues2normalized_ngsiv2(keyvaluesPayload, detailed=True):
                     item["value"] = keyvaluesDict[element]
             else:
                 item["value"] = keyvaluesDict[element]
+
+        elif isinstance(keyvaluesDict[element], dict) and len(keyvaluesDict[element]) == 1 and \
+                list(keyvaluesDict[element].keys())[0] in ["languageMap", "json"]:
+            # NGSI-LD LanguageProperty / JsonProperty in simplified form: NGSIv2 has no equivalent,
+            # so the language map or the raw JSON is carried as a StructuredValue
+            item["type"] = "StructuredValue"
+            item["value"] = list(keyvaluesDict[element].values())[0]
 
         elif isinstance(keyvaluesDict[element], dict):
             # it is an object
@@ -1223,7 +1321,7 @@ def parse_property(fullPayload, dataModel, level):
         del fullPayload[prop]["required"]
 
     if "description" in keys:
-        # [description, Property/Relationship/GeoProperty, Model, Units, Enum, Privacy]
+        # [description, Property/Relationship/GeoProperty/LanguageProperty/ListProperty/JsonProperty, Model, Units, Enum, Privacy]
         metadata = parse_schema_description(payload["description"])
     else:
         metadata = ["", "Property"]
@@ -1356,7 +1454,7 @@ def parse_property2ngsild_example(fullPayload: dict, dataModel: str, level: int 
 
     if "description" in keys:
         # parse description of the property
-        # return a list, [description, Property/Relationship/GeoProperty, Model, Units, Enum, Privacy]
+        # return a list, [description, Property/Relationship/GeoProperty/LanguageProperty/ListProperty/JsonProperty, Model, Units, Enum, Privacy]
         ngsiOutput, description = parse_schema_description(payload["description"])
         metadata = [description, ngsiOutput["type"]]
     else:
@@ -1763,7 +1861,7 @@ def parse_yamlDict(yamlDict, datamodelRepoUrl: str, level: int = 1) -> dict:
                 if prop != "x-ngsi" and not prop in exceptions:
 
                     try:
-                        # Process the NGSI type, have to be one of the three ["Property", "Relationship", "GeoProperty"]
+                        # Process the NGSI type, has to be one of propertyTypes (the six NGSI-LD attribute types)
                         propertyType = yamlDict[prop]["x-ngsi"]["type"]
 
                         if propertyType in propertyTypes:

@@ -19,7 +19,7 @@ from pysmartdatamodels import pysmartdatamodels as sdm
 
 
 repository = 'smart-data-models/data-models'  # Replace with your repository
-commit_sha = '2234baefe2b6aa4debcdeabb8971a04c95b7344d'  # Replace with the desired commit SHA
+commit_sha = 'master'  # compare with the current official list (the package ships a fresh copy at every release)
 
 def open_json(fileUrl: str):
     """
@@ -191,7 +191,7 @@ assert sdm.subject_repolink("dataModel.Nonexistentsubject") == False
 # # Return the links to the repositories of a data model name
 print(sdm.datamodel_repolink(dataModel))
 assert sdm.datamodel_repolink("WeatherForecast") == ['https://github.com/smart-data-models/dataModel.Weather.git']
-assert sdm.datamodel_repolink("Activity") == ['https://github.com/smart-data-models/dataModel.User.git', 'https://github.com/smart-data-models/dataModel.OCF.git']
+assert sorted(sdm.datamodel_repolink("Activity")) == sorted(['https://github.com/smart-data-models/dataModel.User.git', 'https://github.com/smart-data-models/dataModel.OCF.git'])
 assert sdm.datamodel_repolink("Nonexistentdatamodel") == False
 
 # Update the official data model list or the database of attributes from the source
@@ -237,3 +237,20 @@ assert (sdm.validate_dcat_ap_distribution_sdm(schemaUrl) == False)
 
 assert (sdm.subject_for_datamodel(dataModel)[0] == "dataModel.Weather")
 assert (sdm.subject_for_datamodel("wrong_model") == False)
+
+# NGSI-LD v1.8 attribute types: LanguageProperty, ListProperty and JsonProperty (ETSI GS CIM 009 V1.8.1)
+from pysmartdatamodels.utils import ngsild_attribute_from_keyvalue, keyvalue_from_ngsild_attribute
+from pysmartdatamodels.utils.common_utils import parse_schema_description, keyvalues2normalized_ngsild, normalized2keyvalues_v2
+for ngsiType in ["LanguageProperty", "ListProperty", "JsonProperty"]:
+    assert parse_schema_description(ngsiType + ". Some description")[0]["type"] == ngsiType
+assert ngsild_attribute_from_keyvalue("LanguageProperty", {"languageMap": {"en": "yes", "fr": "oui"}}) == {"type": "LanguageProperty", "languageMap": {"en": "yes", "fr": "oui"}}
+assert ngsild_attribute_from_keyvalue("ListProperty", ["First", "Second"]) == {"type": "ListProperty", "valueList": ["First", "Second"]}
+assert ngsild_attribute_from_keyvalue("JsonProperty", {"json": {"id": "85a6", "value": "Overstay"}}) == {"type": "JsonProperty", "json": {"id": "85a6", "value": "Overstay"}}
+assert ngsild_attribute_from_keyvalue("Relationship", "urn:ngsi-ld:Device:1") == {"type": "Relationship", "object": "urn:ngsi-ld:Device:1"}
+assert keyvalue_from_ngsild_attribute({"type": "ListProperty", "valueList": [1, 2]}) == [1, 2]
+assert keyvalue_from_ngsild_attribute({"type": "Property", "value": 1}) is None
+kvPayload = {"id": "urn:ngsi-ld:T:1", "type": "T", "says": {"languageMap": {"en": "yes"}}, "periods": [1, 2], "ticket": {"json": {"a": 1}}}
+yamlTypes = {"says": {"x-ngsi": {"type": "LanguageProperty"}}, "periods": {"x-ngsi": {"type": "ListProperty"}}, "ticket": {"x-ngsi": {"type": "JsonProperty"}}}
+normalizedPayload = keyvalues2normalized_ngsild(kvPayload, yamlTypes)
+assert normalizedPayload["periods"] == {"type": "ListProperty", "valueList": [1, 2]}
+assert normalized2keyvalues_v2(normalizedPayload) == kvPayload

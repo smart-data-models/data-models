@@ -1,5 +1,5 @@
 {
-  "updatedDate": "2026-07-19T15:56:27.31739",
+  "updatedDate": "2026-12-10T01:21:52.07703",
   "officialList": [
     {
       "repoName": "dataModel.AAS",
@@ -1018,6 +1018,7 @@
         "Port",
         "PortAuthority",
         "PortCall",
+        "PortCallEvent",
         "Terminal",
         "TrackedManeuver",
         "Vessel"
@@ -1224,6 +1225,7 @@
       "repoName": "dataModel.OpenStreetMap",
       "repoLink": "https://github.com/smart-data-models/dataModel.OpenStreetMap.git",
       "dataModels": [
+        "OSMAddressPoint",
         "OSMAdvertising",
         "OSMAerialway",
         "OSMAeroway",
@@ -1295,7 +1297,9 @@
       "dataModels": [
         "FlowerBed",
         "Garden",
-        "GreenspaceRecord"
+        "GreenspaceRecord",
+        "TreeRiskAssessment",
+        "UrbanTree"
       ],
       "domains": [
         "SmartCities"
