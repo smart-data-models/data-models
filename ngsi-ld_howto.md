@@ -54,10 +54,141 @@ Models to NGSI-LD:
 -   The NGSI v2 `DateTime` type has to be properly encoded as per the JSON-LD
     rules.
 -   The NGSI v2 `geo:json` type has to be renamed to `GeoProperty`.
+-   Multilingual texts have to be converted to a `LanguageProperty` (see below).
+-   Ordered lists of values can be converted to a `ListProperty` (see below).
+-   Raw JSON that must be stored verbatim (never expanded as JSON-LD) can be
+    converted to a `JsonProperty` (see below).
 
 The FIWARE Community has already provided a simple script to migrate FIWARE NGSI
 entity representations to NGSI-LD, see
 [normalized2LD.py](https://github.com/FIWARE/data-models/blob/master/tools/normalized2LD.py)
+
+## NGSI-LD attribute types supported by Smart Data Models
+
+Smart Data Models accept six NGSI-LD attribute types, as defined in
+[ETSI GS CIM 009 V1.8.1](https://www.etsi.org/deliver/etsi_gs/CIM/001_099/009/01.08.01_60/gs_CIM009v010801p.pdf)
+(NGSI-LD API 1.8). The type of every attribute is declared at the beginning of
+its `description` in `schema.json`, e.g.
+`"description": "LanguageProperty. Name of the entity in several languages"`.
+
+| NGSI-LD type       | NGSI-LD normalized (`example-normalized.jsonld`)     | NGSI-LD key-values (`example.jsonld`) | NGSI v2 key-values (`example.json`) | NGSI v2 normalized (`example-normalized.json`) |
+| ------------------ | ---------------------------------------------------- | ------------------------------------- | ----------------------------------- | ---------------------------------------------- |
+| `Property`         | `{"type": "Property", "value": ...}`                 | the value                             | the value                           | Text, Number, Boolean, DateTime, StructuredValue |
+| `GeoProperty`      | `{"type": "GeoProperty", "value": {GeoJSON}}`        | the GeoJSON geometry                  | the GeoJSON geometry                | `geo:json`                                     |
+| `Relationship`     | `{"type": "Relationship", "object": "urn:..."}`      | the URI (or array of URIs)            | the URI (or array of URIs)          | `URL`                                          |
+| `LanguageProperty` | `{"type": "LanguageProperty", "languageMap": {...}}` | `{"languageMap": {...}}`              | the language map `{...}`            | `StructuredValue` with the language map        |
+| `ListProperty`     | `{"type": "ListProperty", "valueList": [...]}`       | the array `[...]`                     | the array `[...]`                   | `StructuredValue` with the array               |
+| `JsonProperty`     | `{"type": "JsonProperty", "json": {...}}`            | `{"json": {...}}`                     | the raw JSON `{...}`                | `StructuredValue` with the raw JSON            |
+
+The NGSI-LD key-values form is the simplified representation of clause 4.5.4 of
+the specification. NGSI v2 has no equivalent of these three types, so the NGSI v2
+examples carry the plain content.
+
+Rules checked by the [validator](https://github.com/smart-data-models/data-models/tree/master/test_data_model):
+
+-   A `LanguageProperty` must have `languageMap` (language codes from ISO 639-1
+    as keys) and must not have `value` or `object`. It replaces the former
+    `_lang` attributes (e.g. `name_lang`), which are no longer used.
+-   A `ListProperty` must have `valueList`, an ordered array of plain values, and
+    must not have `value` or `object`.
+-   A `JsonProperty` must have `json`, a raw JSON object (or array of objects)
+    whose members are never expanded as JSON-LD terms, and must not have
+    `value`, `object` or `unitCode`. Its content is not checked against the
+    schema.
+-   None of the six NGSI-LD types may appear in an NGSI v2 example
+    (`example-normalized.json`).
+
+### LanguageProperty
+
+```json
+"name": {
+    "type": "LanguageProperty",
+    "languageMap": {
+        "en": "Botanical garden",
+        "es": "Jardín botánico",
+        "fr": "Jardin botanique"
+    }
+}
+```
+
+In `schema.json` (list the expected languages; others are allowed too):
+
+```json
+"name": {
+    "type": "object",
+    "description": "LanguageProperty. Name of the item in several languages",
+    "properties": {
+        "languageMap": {
+            "type": "object",
+            "description": "Property. Texts of the name, one per ISO 639-1 language code",
+            "properties": {
+                "en": {
+                    "type": "string",
+                    "description": "Property. Name in English"
+                },
+                "es": {
+                    "type": "string",
+                    "description": "Property. Name in Spanish"
+                }
+            },
+            "additionalProperties": {
+                "type": "string"
+            }
+        }
+    }
+}
+```
+
+### ListProperty
+
+```json
+"periods": {
+    "type": "ListProperty",
+    "valueList": ["First", "Second", "Third", "Fourth"]
+}
+```
+
+In `schema.json`:
+
+```json
+"periods": {
+    "type": "array",
+    "description": "ListProperty. Ordered list of the periods of the match",
+    "items": {
+        "type": "string",
+        "description": "Property. Name of one period"
+    }
+}
+```
+
+### JsonProperty
+
+```json
+"parkingTickets": {
+    "type": "JsonProperty",
+    "json": {
+        "id": "85a6cc52-0589-45f9",
+        "value": "Overstay 60 minutes"
+    }
+}
+```
+
+In `schema.json`:
+
+```json
+"parkingTickets": {
+    "type": "object",
+    "description": "JsonProperty. Ticket as issued by the parking system, stored verbatim",
+    "properties": {
+        "json": {
+            "type": "object",
+            "description": "Property. Raw JSON of the ticket, not described further",
+            "properties": {},
+            "additionalProperties": true
+        }
+    }
+}
+```
 
 ## Example of migration to NGSI-LD
 
