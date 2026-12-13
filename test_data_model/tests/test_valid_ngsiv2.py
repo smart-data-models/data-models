@@ -14,12 +14,13 @@
 #  limitations under the License.                                               #
 #  Author: Alberto Abella                                                       #
 #################################################################################
-# version 26/02/25 - 2
+# version 13/12/26 - 1
 
 import json
 
 # NGSI-LD attribute types that are invalid in NGSIv2 normalized format
-NGSILD_ATTRIBUTE_TYPES = {"Property", "Relationship", "GeoProperty"}
+NGSILD_ATTRIBUTE_TYPES = {"Property", "Relationship", "GeoProperty", "LanguageProperty", "ListProperty",
+                          "JsonProperty"}
 
 
 def validate_entity(entity):
@@ -59,7 +60,8 @@ def validate_entity(entity):
 def check_ngsild_attribute_types(entity):
     """
     Check if any attribute in the entity uses NGSI-LD-specific type values
-    (Property, Relationship, GeoProperty), which are invalid in NGSIv2.
+    (Property, Relationship, GeoProperty, LanguageProperty, ListProperty, JsonProperty),
+    which are invalid in NGSIv2.
 
     Parameters:
         entity (dict): The JSON object to inspect.

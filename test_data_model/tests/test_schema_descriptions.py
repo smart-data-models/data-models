@@ -46,7 +46,8 @@ def _fetch_json_cached(url):
 def validate_description(description):
     """
     Validate that the description follows the required format.
-    - The description must include a mandatory NGSI type (Property, GeoProperty, or Relationship).
+    - The description must include a mandatory NGSI type (Property, GeoProperty, Relationship,
+      LanguageProperty, ListProperty or JsonProperty).
     - The NGSI type must not contain extra spaces.
     - Optional elements (Model, Units, Enum, Privacy, Multilingual) must follow the format Key:'value'.
     - The description must be at least 15 characters long.

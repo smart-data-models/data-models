@@ -150,6 +150,23 @@ def test_valid_ngsild(repo_path, options):
                             success = False
                             output.append(f"*** JsonProperty '{key}' should not contain 'value' or 'object' fields")
 
+                        if "unitCode" in value:
+                            success = False
+                            output.append(f"*** JsonProperty '{key}' should not contain 'unitCode' (raw JSON is unitless)")
+
+                    # Handle ListProperty type (ETSI GS CIM 009 V1.8.1, clause 4.5.21): ordered array in "valueList"
+                    elif attribute_type == "ListProperty":
+                        if "valueList" not in value:
+                            success = False
+                            output.append(f"*** ListProperty '{key}' is missing the 'valueList' field")
+                        elif not isinstance(value["valueList"], list):
+                            success = False
+                            output.append(f"*** ListProperty '{key}' 'valueList' must be an array")
+
+                        if "value" in value or "object" in value:
+                            success = False
+                            output.append(f"*** ListProperty '{key}' should not contain 'value' or 'object' fields")
+
                     else:
                         # Handle other attribute types
                         if attribute_type == "Relationship":
