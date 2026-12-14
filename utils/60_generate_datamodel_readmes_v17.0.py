@@ -96,7 +96,7 @@ def craetereadme(repoName, dataModel, globalUser, token):
     if "swagger.yaml" in files:
         urlSwagger = urlBase + "/swagger.yaml"
         readmeText += chr(
-            10) + "Link to the [interactive specification](https://swagger.lab.fiware.org/?url=" + urlSwagger + ")" + chr(
+            10) + "Link to the [interactive specification](https://smart-data-models.github.io/data-models/swagger-viewer/?url=" + urlSwagger + ")" + chr(
             10)
     if "doc/spec.md" in files:
         urlSpec = urlSpecBase + "/doc/spec.md"

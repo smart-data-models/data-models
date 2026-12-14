@@ -155,7 +155,7 @@ information **This README.md is generated automatically**
 Other files automatically generated                   
   -    `examplexxx.csv`: Automatically generated examples of the data model exported to csv format and located in the `/examples` directory
   -    `model.yaml`: Automatically generated model exported from schema.json. Only descriptions are completed manually (if not set in schema). Located in the root directory.        
-  -    `swagger.yaml`: Automatically generated opbject to be visualized in [swagger editor](https://swagger.lab.fiware.org/?url=https://raw.githubusercontent.com/smart-data-models/dataModel.WaterNetworkManagement/master/Valve/swagger.yaml). Located in the root directory.
+  -    `swagger.yaml`: Automatically generated OpenAPI 3.2.1 description, to be visualized in the [OpenAPI viewer](https://smart-data-models.github.io/data-models/swagger-viewer/?url=https://smart-data-models.github.io/dataModel.Weather/WeatherForecast/swagger.yaml). Located in the root directory.
 
 To facilitate contributions and their validation, we developed:
 - [json schema validator](https://smartdatamodels.org/index.php/data-models-contribution-api/) for validating that the documented properties are complete and compliant with the [contribution manual](https://bit.ly/contribution_manual)
