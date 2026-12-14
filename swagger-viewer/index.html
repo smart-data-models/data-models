@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Smart Data Models - OpenAPI viewer</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui.css">
+  <style>
+    body { margin: 0; font-family: Arial, sans-serif; }
+    header { padding: 12px 20px; background: #233e5c; color: #fff; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+    header h1 { font-size: 18px; margin: 0; font-weight: bold; }
+    header form { display: flex; gap: 8px; flex: 1; min-width: 300px; }
+    header input { flex: 1; padding: 6px 8px; font-size: 14px; border: 0; border-radius: 3px; }
+    header button { padding: 6px 14px; font-size: 14px; border: 0; border-radius: 3px; background: #88b04b; color: #fff; cursor: pointer; }
+    #msg { padding: 20px; color: #333; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Smart Data Models · OpenAPI viewer</h1>
+    <form id="f">
+      <input id="u" type="url" placeholder="URL of a swagger.yaml" aria-label="URL of a swagger.yaml">
+      <button type="submit">Open</button>
+    </form>
+  </header>
+  <div id="msg"></div>
+  <div id="swagger-ui"></div>
+  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5.36.0/swagger-ui-bundle.js"></script>
+  <script>
+    // Usage:
+    //   ?url=<full URL of a swagger.yaml>
+    //   ?repo=dataModel.Weather&model=WeatherForecast[&branch=master]
+    const q = new URLSearchParams(location.search);
+    let url = q.get("url");
+    if (!url && q.get("repo") && q.get("model")) {
+      const branch = q.get("branch");
+      url = branch
+        ? `https://raw.githubusercontent.com/smart-data-models/${q.get("repo")}/${branch}/${q.get("model")}/swagger.yaml`
+        : `https://smart-data-models.github.io/${q.get("repo")}/${q.get("model")}/swagger.yaml`;
+    }
+    document.getElementById("f").addEventListener("submit", e => {
+      e.preventDefault();
+      location.search = "?url=" + encodeURIComponent(document.getElementById("u").value);
+    });
+    if (!url) {
+      document.getElementById("msg").textContent =
+        "Give the swagger.yaml of a data model: ?repo=dataModel.Weather&model=WeatherForecast, or ?url=<swagger.yaml URL>.";
+    } else {
+      document.getElementById("u").value = url;
+      document.title = (q.get("model") || "OpenAPI") + " - Smart Data Models";
+      SwaggerUIBundle({ url, dom_id: "#swagger-ui", deepLinking: true, defaultModelsExpandDepth: 1, defaultModelExpandDepth: 3 });
+    }
+  </script>
+</body>
+</html>
