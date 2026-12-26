@@ -1,5 +1,5 @@
 {
-  "updatedDate": "2026-12-10T01:21:52.07703",
+  "updatedDate": "2026-12-26T14:12:16.46509",
   "officialList": [
     {
       "repoName": "dataModel.AAS",
@@ -74,13 +74,17 @@
         "AgriFarm",
         "AgriFertilize",
         "AgriGreenhouse",
+        "AgriManagementZone",
         "AgriParcel",
         "AgriParcelOperation",
         "AgriParcelRecord",
         "AgriPest",
         "AgriPhytosanitary",
+        "AgriPlant",
+        "AgriPlantSample",
         "AgriProductType",
         "AgriSoil",
+        "AgriSoilSample",
         "Animal",
         "AnimalDisease",
         "AnimalMovement",
